@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>SAB Media Downloader — fast, simple, free</title>
+<meta name="description" content="SAB Media Downloader — paste a YouTube link, get MP4, MP3 or 3GP. Simple. Fast. Free." />
+<meta name="theme-color" content="#0f0f12" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   SAB Media Downloader — single-file app
+   Theme: dark + light, accent = SAB violet
+   ============================================================ */
+
+:root {
+  --accent: #7c5cff;
+  --accent-hover: #8a6cff;
+  --accent-press: #6b4dee;
+  --accent-soft: rgba(124,92,255,0.15);
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --pad: 14px;
+
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  --font-ui:   "Inter", -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --sidebar-w: 84px;
+  --sidebar-h-mobile: 64px;
+
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.20), 0 4px 16px rgba(0,0,0,0.18);
+  --shadow-2: 0 8px 32px rgba(0,0,0,0.35);
+
+  --easing: cubic-bezier(.2,.7,.2,1);
+}
+
+html[data-theme="dark"] {
+  --bg:            #0e0e12;
+  --bg-2:          #15151c;
+  --sidebar-bg:    #101015;
+  --surface:       #1a1a22;
+  --surface-2:     #22222c;
+  --surface-3:     #2a2a36;
+  --border:        #2b2b38;
+  --border-soft:   #1f1f29;
+  --text:          #f3f3f6;
+  --text-soft:     #c8c8d2;
+  --text-mute:     #8b8b99;
+  --input-bg:      #16161d;
+  --input-border:  #2e2e3c;
+  --danger:        #ff5874;
+  --warn:          #f5a524;
+  --ok:            #29d39e;
+  --skeleton: linear-gradient(90deg, #1a1a22 0%, #22222c 50%, #1a1a22 100%);
+}
+
+html[data-theme="light"] {
+  --bg:            #f6f6fa;
+  --bg-2:          #ffffff;
+  --sidebar-bg:    #ffffff;
+  --surface:       #ffffff;
+  --surface-2:     #f1f1f6;
+  --surface-3:     #e6e6ee;
+  --border:        #e2e2ec;
+  --border-soft:   #eceef3;
+  --text:          #15151c;
+  --text-soft:     #3a3a48;
+  --text-mute:     #6a6a78;
+  --input-bg:      #ffffff;
+  --input-border:  #d6d6e0;
+  --danger:        #d6364a;
+  --warn:          #c97a00;
+  --ok:            #149a72;
+  --skeleton: linear-gradient(90deg, #eee 0%, #f7f7fb 50%, #eee 100%);
+}
+
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; height:100%; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* ---------- Layout ---------- */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  height: 100dvh;
+  width: 100vw;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0 12px;
+  gap: 6px;
+  position: relative;
+  z-index: 30;
+}
+.brand {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), #4ac8ff);
+  display: grid; place-items: center;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 18px rgba(124,92,255,0.35);
+  letter-spacing: -0.5px;
+}
+.nav-item {
+  width: 52px; height: 52px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  color: var(--text-mute);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition: background .18s var(--easing), color .18s var(--easing), transform .18s var(--easing);
+  position: relative;
+}
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.nav-item svg { width: 22px; height: 22px; stroke-width: 1.75; }
+.nav-spacer { flex: 1; }
+.nav-version {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-mute);
+  margin-top: 6px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* Main */
+.main {
+  position: relative;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg);
+  position: sticky; top: 0; z-index: 5;
+}
+.topbar-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-mute);
+  letter-spacing: 0.5px;
+}
+.topbar-title b { color: var(--text); }
+.icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: background .18s var(--easing), transform .18s var(--easing);
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* Pages */
+.page {
+  flex: 1;
+  display: none;
+  padding: 28px 24px 40px;
+  overflow: auto;
+}
+.page.active { display: flex; flex-direction: column; }
+.page-inner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* HERO */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 6vh;
+  gap: 20px;
+}
+.hero-logo {
+  width: 76px; height: 76px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent), #4ac8ff);
+  display: grid; place-items: center;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 28px;
+  box-shadow: 0 12px 36px rgba(124,92,255,0.35);
+  letter-spacing: -1px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  font-weight: 700;
+}
+.hero p {
+  margin: 0;
+  color: var(--text-mute);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Mode switcher */
+.switcher {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+.switcher button {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-soft);
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .18s var(--easing), color .18s var(--easing);
+}
+.switcher button:hover { color: var(--text); }
+.switcher button.active {
+  background: var(--accent);
+  color: #fff;
+}
+.switcher button svg { width: 14px; height: 14px; }
+
+/* Input */
+.input-row {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.input-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  padding: 0 12px;
+  transition: border-color .18s var(--easing), background .18s var(--easing);
+}
+.input-wrap:focus-within {
+  border-color: var(--accent);
+  background: var(--bg-2);
+}
+.input-wrap .lead-icon {
+  width: 18px; height: 18px;
+  color: var(--text-mute);
+  margin-right: 6px;
+  flex: 0 0 auto;
+}
+.input-wrap input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 14px 0;
+  outline: none;
+  min-width: 0;
+}
+.input-wrap input::placeholder { color: var(--text-mute); }
+.input-wrap .clear {
+  border: none; background: transparent;
+  color: var(--text-mute);
+  cursor: pointer;
+  display: none;
+  padding: 4px;
+  border-radius: 6px;
+}
+.input-wrap.has-text .clear { display: grid; place-items: center; }
+.input-wrap .clear:hover { background: var(--surface-2); color: var(--text); }
+.input-wrap .clear svg { width: 16px; height: 16px; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 0 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  transition: background .18s var(--easing), transform .12s var(--easing);
+  white-space: nowrap;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:active { background: var(--accent-press); transform: translateY(1px); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary svg { width: 16px; height: 16px; }
+
+/* Options row */
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+.option {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.option label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-mute);
+}
+.option select {
+  border: none;
+  background-color: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 18px;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b8b99' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right center;
+}
+
+/* Native <option> dropdown rendering — must set explicit bg + color so
+   options stay readable when the OS opens the popup list. */
+select option {
+  background-color: var(--bg-2);
+  color: var(--text);
+  padding: 8px 10px;
+}
+html[data-theme="dark"] select option {
+  background-color: #1a1a22;
+  color: #f3f3f6;
+}
+html[data-theme="light"] select option {
+  background-color: #ffffff;
+  color: #15151c;
+}
+select:focus option:checked,
+select option:hover,
+select option:focus {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+/* Disclaimer */
+.disclaimer {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-mute);
+  text-align: center;
+  margin-top: 14px;
+  line-height: 1.6;
+}
+.disclaimer a { color: var(--accent); text-decoration: none; }
+.disclaimer a:hover { text-decoration: underline; }
+
+/* Result panel */
+.result {
+  margin-top: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: none;
+  animation: pop .25s var(--easing);
+}
+.result.show { display: block; }
+.result.error { border-color: var(--danger); background: rgba(255, 88, 116, 0.06); }
+.result-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-mute);
+  margin-bottom: 8px;
+}
+.result.error .result-title { color: var(--danger); }
+.result-body {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+  line-height: 1.6;
+}
+.result-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.btn-ghost {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 9px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.btn-ghost:hover { background: var(--surface-3); }
+.btn-ghost svg { width: 14px; height: 14px; }
+
+/* Picker grid (multi-item results) */
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.picker-grid a {
+  position: relative;
+  display: block;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  text-decoration: none;
+  aspect-ratio: 1/1;
+}
+.picker-grid a img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.picker-grid a .lbl {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(0deg, rgba(0,0,0,0.7), transparent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 16px 8px 8px;
+  text-align: center;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Spinner */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Settings page */
+.settings-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.settings-section h3 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-section .desc {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-mute);
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-soft);
+}
+.setting-row:first-of-type { border-top: none; padding-top: 0; }
+.setting-row .label {
+  flex: 1;
+  font-size: 13.5px;
+}
+.setting-row .label small {
+  display: block;
+  color: var(--text-mute);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+.setting-row input[type="text"], .setting-row input[type="url"] {
+  flex: 1;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  outline: none;
+  min-width: 0;
+}
+.setting-row input[type="text"]:focus, .setting-row input[type="url"]:focus { border-color: var(--accent); }
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  width: 44px; height: 24px;
+  background: var(--surface-3);
+  border-radius: 999px;
+  cursor: pointer;
+  border: none;
+  flex: 0 0 auto;
+  transition: background .18s var(--easing);
+}
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: left .18s var(--easing);
+}
+.toggle.on { background: var(--accent); }
+.toggle.on::after { left: 23px; }
+
+/* About page */
+.about-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+.about-card h2 {
+  margin: 0 0 8px 0;
+  font-size: 20px;
+}
+.about-card p {
+  color: var(--text-soft);
+  line-height: 1.65;
+  font-size: 14px;
+}
+.about-card .feat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+.about-card .feat .f {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  display: flex; align-items: center; gap: 8px;
+}
+.about-card .feat .f svg { color: var(--accent); flex: 0 0 auto; width: 16px; height: 16px; }
+
+/* Tooltip / popover */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: all .22s var(--easing);
+  z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Mobile */
+@media (max-width: 720px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr var(--sidebar-h-mobile);
+  }
+  .sidebar {
+    order: 2;
+    flex-direction: row;
+    border-right: none;
+    border-top: 1px solid var(--border-soft);
+    padding: 6px 12px;
+    justify-content: space-around;
+  }
+  .brand { display: none; }
+  .nav-spacer { display: none; }
+  .nav-version { display: none; }
+  .nav-item { width: 44px; height: 44px; }
+  .main { order: 1; }
+  .topbar { padding: 14px 16px; }
+  .page { padding: 18px 14px 28px; }
+  .hero { padding-top: 4vh; }
+  .hero h1 { font-size: 22px; }
+  .options { grid-template-columns: 1fr; }
+  .input-row { flex-direction: column; }
+  .btn-primary { min-height: 46px; }
+}
+
+/* Backend status pill */
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+.status-dot .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-mute);
+  box-shadow: 0 0 0 0 transparent;
+  transition: background .2s, box-shadow .2s;
+}
+.status-dot.online .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(41,211,158,0.18); }
+.status-dot.online { color: var(--ok); border-color: rgba(41,211,158,0.35); }
+.status-dot.offline .dot { background: var(--danger); }
+.status-dot.offline { color: var(--danger); border-color: rgba(255,88,116,0.35); }
+
+@media (max-width: 720px) {
+  .status-dot .status-label { display: none; }
+  .status-dot { padding: 8px; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-mute); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand" title="SAB Media Downloader">SAB</div>
+
+    <button class="nav-item active" data-page="home" aria-label="home">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3v-7h6v7h3a1 1 0 001-1V10"/></svg>
+    </button>
+
+    <button class="nav-item" data-page="settings" aria-label="settings">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317a1.724 1.724 0 013.35 0c.21.86 1.18 1.296 2.005.927a1.724 1.724 0 012.37 2.37c-.37.825.066 1.795.926 2.005a1.724 1.724 0 010 3.35c-.86.21-1.296 1.18-.927 2.005a1.724 1.724 0 01-2.37 2.37c-.825-.37-1.795.066-2.005.926a1.724 1.724 0 01-3.35 0c-.21-.86-1.18-1.296-2.005-.927a1.724 1.724 0 01-2.37-2.37c.37-.825-.066-1.795-.926-2.005a1.724 1.724 0 010-3.35c.86-.21 1.296-1.18.927-2.005a1.724 1.724 0 012.37-2.37c.825.37 1.795-.066 2.005-.926z"/><circle cx="12" cy="12" r="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button class="nav-item" data-page="about" aria-label="about">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="9" stroke-linecap="round" stroke-linejoin="round"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-5M12 8h.01"/></svg>
+    </button>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-version">SAB<br/>v1.0</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="topbar-title">SAB / <b id="topTitle">media downloader</b></div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <div id="status" class="status-dot" title="checking backend…">
+          <span class="dot"></span>
+          <span class="status-label">checking…</span>
+        </div>
+        <button class="icon-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">
+          <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <section class="page active" data-page="home">
+      <div class="page-inner">
+        <div class="hero">
+          <div class="hero-logo">S</div>
+          <div>
+            <h1>SAB Media Downloader</h1>
+            <p>paste the link · pick format · save it offline</p>
+          </div>
+
+          <div class="switcher" role="tablist" aria-label="format mode">
+            <button class="active" data-mode="mp4">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              MP4
+            </button>
+            <button data-mode="mp3">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19a3 3 0 11-6 0 3 3 0 016 0zm12-3a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              MP3
+            </button>
+            <button data-mode="3gp">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+              3GP
+            </button>
+          </div>
+
+          <div class="input-row">
+            <div class="input-wrap" id="inputWrap">
+              <svg class="lead-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 015.656 0l1.414 1.414a4 4 0 010 5.657l-3.535 3.535a4 4 0 01-5.657 0M10.172 13.828a4 4 0 01-5.656 0L3.1 12.414a4 4 0 010-5.657l3.535-3.535a4 4 0 015.657 0"/></svg>
+              <input id="urlInput" type="url" placeholder="paste a YouTube link here…" autocomplete="off" spellcheck="false" />
+              <button class="clear" id="clearBtn" aria-label="clear">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <button class="btn-primary" id="downloadBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+              <span id="btnLabel">download</span>
+            </button>
+          </div>
+
+          <div class="options" id="opts">
+            <!-- populated dynamically based on mode -->
+          </div>
+
+          <div class="disclaimer">
+            free · no logs · no ads · made for you. only download content you own or have rights to.
+          </div>
+
+          <div class="result" id="resultPanel">
+            <div class="result-title" id="resultTitle">result</div>
+            <div class="result-body" id="resultBody"></div>
+            <div class="result-actions" id="resultActions"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" data-page="settings">
+      <div class="page-inner">
+
+        <div class="settings-section">
+          <h3>API instance</h3>
+          <div class="desc">
+            Downloads go through a cobalt-compatible backend. The default works for most public videos. If a link fails, try another instance.
+          </div>
+          <div class="setting-row">
+            <div class="label">
+              instance URL
+              <small>format: https://api.example.com/</small>
+            </div>
+            <input type="url" id="apiUrl" placeholder="https://dwnld.nichind.dev/" />
+          </div>
+          <div class="setting-row">
+            <div class="label">
+              quick presets
+              <small>local backend is recommended — it actually works</small>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+              <button class="btn-ghost preset" data-url="http://localhost:9000/">local (recommended)</button>
+              <button class="btn-ghost preset" data-url="http://127.0.0.1:9000/">127.0.0.1</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>appearance</h3>
+          <div class="setting-row">
+            <div class="label">
+              dark mode
+              <small>toggles dark / light theme</small>
+            </div>
+            <button class="toggle on" id="darkToggle" aria-label="dark mode"></button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>defaults</h3>
+          <div class="setting-row">
+            <div class="label">
+              default video quality
+              <small>used when MP4 is selected</small>
+            </div>
+            <select id="defQual" style="background:var(--input-bg); color:var(--text); border:1px solid var(--input-border); font-family:var(--font-mono); font-size:12.5px; padding:8px 10px; border-radius:10px;">
+              <option value="144">144p</option>
+              <option value="240">240p</option>
+              <option value="360">360p</option>
+              <option value="480">480p</option>
+              <option value="720" selected>720p</option>
+              <option value="1080">1080p</option>
+              <option value="1440">1440p</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="max">max</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="label">
+              default audio bitrate
+              <small>used when MP3 is selected</small>
+            </div>
+            <select id="defBr" style="background:var(--input-bg); color:var(--text); border:1px solid var(--input-border); font-family:var(--font-mono); font-size:12.5px; padding:8px 10px; border-radius:10px;">
+              <option value="96">96 kbps</option>
+              <option value="128" selected>128 kbps</option>
+              <option value="256">256 kbps</option>
+              <option value="320">320 kbps</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="label">
+              disable metadata
+              <small>strip title/artist tags from downloads</small>
+            </div>
+            <button class="toggle" id="metaToggle" aria-label="metadata"></button>
+          </div>
+        </div>
+
+        <div style="text-align:center; margin-top:12px;">
+          <button class="btn-primary" id="saveBtn" style="min-height:42px; padding:0 22px;">save settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="page" data-page="about">
+      <div class="page-inner">
+        <div class="about-card">
+          <h2>SAB Media Downloader</h2>
+          <p>
+            A clean, fast media saver inspired by cobalt — simplified, themed, and tuned to actually work.
+            Paste a link, pick MP4, MP3, or 3GP, hit download. That's the whole app.
+          </p>
+          <p>
+            <b>How it works:</b> a tiny Python backend runs on your computer and uses <code>yt-dlp</code>
+            to grab the video. The page you're looking at is just the UI that talks to it.
+            Nothing leaves your machine.
+          </p>
+          <p style="background:var(--surface-2); padding:14px; border-radius:10px; font-family:var(--font-mono); font-size:12.5px; line-height:1.7;">
+            <b>First-time setup (one minute):</b><br/>
+            1. Install Python 3 from <span style="color:var(--accent)">python.org</span> (tick "Add to PATH")<br/>
+            2. Double-click <b>start.bat</b> in the project folder<br/>
+            3. A black window opens — leave it open<br/>
+            4. The dot in the top-right turns green → you're ready
+          </p>
+          <div class="feat">
+            <div class="f">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              MP4 video up to 4K
+            </div>
+            <div class="f">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              MP3 audio up to 320 kbps
+            </div>
+            <div class="f">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              3GP for feature phones
+            </div>
+            <div class="f">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Dark + light themes
+            </div>
+            <div class="f">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              No accounts, no ads
+            </div>
+            <div class="f">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Mobile-friendly
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   SAB Media Downloader — JS
+   ============================================================ */
+
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+const STORE_KEY = "sab-settings-v1";
+
+// Auto-detect backend API based on where the page is hosted
+const getInitialApiUrl = () => {
+  if (window.location.protocol.startsWith("http")) {
+    return window.location.origin + "/";
+  }
+  return "http://localhost:9000/";
+};
+
+const defaults = {
+  apiUrl: getInitialApiUrl(),
+  theme: "dark",
+  defQual: "720",
+  defBr: "128",
+  disableMetadata: false,
+  mode: "mp4"
+};
+
+// Backends tried in order.
+const fallbackApis = [
+  getInitialApiUrl(),
+  "http://localhost:9000/",
+  "http://127.0.0.1:9000/"
+];
+
+let settings = loadSettings();
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return { ...defaults };
+    return { ...defaults, ...JSON.parse(raw) };
+  } catch { return { ...defaults }; }
+}
+function saveSettings() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(settings));
+}
+
+/* ---------- Theme ---------- */
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  $("#themeIcon").innerHTML = t === "dark"
+    ? '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>'
+    : '<circle cx="12" cy="12" r="4" stroke-linecap="round" stroke-linejoin="round"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+  settings.theme = t;
+  const dt = $("#darkToggle");
+  if (dt) dt.classList.toggle("on", t === "dark");
+}
+applyTheme(settings.theme);
+
+$("#themeToggle").addEventListener("click", () => {
+  const next = (document.documentElement.getAttribute("data-theme") === "dark") ? "light" : "dark";
+  applyTheme(next);
+  saveSettings();
+});
+
+/* ---------- Page nav ---------- */
+$$(".nav-item").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.page;
+    $$(".nav-item").forEach(b => b.classList.toggle("active", b === btn));
+    $$(".page").forEach(p => p.classList.toggle("active", p.dataset.page === target));
+    $("#topTitle").textContent = target === "home" ? "media downloader" : target;
+    window.scrollTo({ top: 0 });
+  });
+});
+
+/* ---------- Mode switcher ---------- */
+function setMode(mode) {
+  settings.mode = mode;
+  $$(".switcher button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  renderOptions();
+}
+$$(".switcher button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+/* ---------- Options ---------- */
+function renderOptions() {
+  const opts = $("#opts");
+  opts.innerHTML = "";
+  if (settings.mode === "mp4") {
+    opts.innerHTML = `
+      <div class="option">
+        <label>video quality</label>
+        <select id="optQual">
+          <option value="144">144p</option>
+          <option value="240">240p</option>
+          <option value="360">360p</option>
+          <option value="480">480p</option>
+          <option value="720">720p</option>
+          <option value="1080">1080p</option>
+          <option value="1440">1440p</option>
+          <option value="2160">2160p (4K)</option>
+          <option value="max">max available</option>
+        </select>
+      </div>
+      <div class="option">
+        <label>codec preference</label>
+        <select id="optCodec">
+          <option value="h264">H.264 (most compatible)</option>
+          <option value="av1">AV1 (smaller files)</option>
+          <option value="vp9">VP9</option>
+        </select>
+      </div>
+    `;
+    $("#optQual").value = settings.defQual;
+  } else if (settings.mode === "mp3") {
+    opts.innerHTML = `
+      <div class="option">
+        <label>audio bitrate</label>
+        <select id="optBr">
+          <option value="96">96 kbps</option>
+          <option value="128">128 kbps</option>
+          <option value="256">256 kbps</option>
+          <option value="320">320 kbps</option>
+        </select>
+      </div>
+      <div class="option">
+        <label>format</label>
+        <select id="optFmt">
+          <option value="mp3" selected>MP3</option>
+          <option value="opus">Opus</option>
+          <option value="ogg">Ogg</option>
+          <option value="wav">WAV</option>
+        </select>
+      </div>
+    `;
+    $("#optBr").value = settings.defBr;
+  } else if (settings.mode === "3gp") {
+    opts.innerHTML = `
+      <div class="option" style="grid-column: 1/-1;">
+        <label>3gp note</label>
+        <div style="font-family:var(--font-mono); font-size:12px; color:var(--text-mute); line-height:1.5;">
+          true .3gp containers are deprecated. SAB downloads a tiny 144p MP4 (works on most feature phones; rename to .3gp if needed).
+        </div>
+      </div>
+    `;
+  }
+}
+
+/* ---------- Input ---------- */
+const urlInput = $("#urlInput");
+const inputWrap = $("#inputWrap");
+const clearBtn = $("#clearBtn");
+
+urlInput.addEventListener("input", () => {
+  inputWrap.classList.toggle("has-text", urlInput.value.length > 0);
+});
+clearBtn.addEventListener("click", () => {
+  urlInput.value = "";
+  inputWrap.classList.remove("has-text");
+  urlInput.focus();
+  hideResult();
+});
+urlInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") doDownload();
+});
+
+/* ---------- Download flow ---------- */
+const btn = $("#downloadBtn");
+const btnLabel = $("#btnLabel");
+btn.addEventListener("click", doDownload);
+
+function showResult(kind, title, body, actionsHTML="") {
+  const r = $("#resultPanel");
+  r.classList.add("show");
+  r.classList.toggle("error", kind === "error");
+  $("#resultTitle").textContent = title;
+  $("#resultBody").innerHTML = body;
+  $("#resultActions").innerHTML = actionsHTML;
+}
+function hideResult() {
+  $("#resultPanel").classList.remove("show");
+}
+function setLoading(on) {
+  btn.disabled = on;
+  if (on) {
+    btnLabel.innerHTML = '<div class="spinner"></div> working…';
+  } else {
+    btnLabel.textContent = "download";
+  }
+}
+
+function buildPayload(url) {
+  const p = {
+    url: url,
+    filenameStyle: "pretty",
+    disableMetadata: !!settings.disableMetadata,
+    alwaysProxy: false
+  };
+  if (settings.mode === "mp4") {
+    const q = $("#optQual")?.value || settings.defQual;
+    const codec = $("#optCodec")?.value || "h264";
+    p.downloadMode = "auto";
+    p.videoQuality = q === "max" ? "max" : q;
+    p.youtubeVideoCodec = codec;
+  } else if (settings.mode === "mp3") {
+    const br = $("#optBr")?.value || settings.defBr;
+    const fmt = $("#optFmt")?.value || "mp3";
+    p.downloadMode = "audio";
+    p.audioFormat = fmt;
+    p.audioBitrate = br;
+  } else if (settings.mode === "3gp") {
+    p.downloadMode = "auto";
+    p.videoQuality = "144";
+    p.youtubeVideoCodec = "h264";
+  }
+  return p;
+}
+
+async function tryInstance(instanceUrl, payload) {
+  // Normalize trailing slash
+  const base = instanceUrl.endsWith("/") ? instanceUrl : instanceUrl + "/";
+  const res = await fetch(base, {
+    method: "POST",
+    headers: {
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  return data;
+}
+
+async function doDownload() {
+  const url = urlInput.value.trim();
+  if (!url) {
+    toast("paste a link first");
+    urlInput.focus();
+    return;
+  }
+  if (!/^https?:\/\//.test(url)) {
+    toast("link must start with http(s)://");
+    return;
+  }
+  hideResult();
+  setLoading(true);
+
+  const payload = buildPayload(url);
+
+  // Try saved API first, then fallbacks
+  const tryList = [settings.apiUrl, ...fallbackApis.filter(u => u !== settings.apiUrl)];
+  let lastError = null;
+  let result = null;
+  let usedInstance = null;
+
+  for (const inst of tryList) {
+    try {
+      const data = await tryInstance(inst, payload);
+      result = data;
+      usedInstance = inst;
+      // Success if processing (async new backend) or direct download (fallback)
+      if (data && data.status && ["tunnel","redirect","picker","stream","local-processing","processing"].includes(data.status)) {
+        break;
+      }
+      lastError = data;
+    } catch (e) {
+      lastError = { status: "error", error: { code: "network", message: e.message } };
+    }
+  }
+
+  if (!result || result.status === "error") {
+    setLoading(false);
+    const errMsg = result?.error?.message || lastError?.error?.message || "The backend server did not respond.";
+    showResult(
+      "error",
+      "backend error",
+      `Error connecting to the backend at <b>${escapeHtml(settings.apiUrl)}</b>.<br/><br/>
+       Message: ${escapeHtml(errMsg)}<br/><br/>
+       <b>Make sure the server is running.</b> If running locally, double-click <b>start.bat</b>.`
+    );
+    return;
+  }
+
+  if (result.status === "processing") {
+    trackProgress(result.task_id, usedInstance);
+  } else {
+    setLoading(false);
+    handleResponse(result, usedInstance);
+  }
+}
+
+async function trackProgress(taskId, instanceUrl) {
+  const base = instanceUrl.endsWith("/") ? instanceUrl : instanceUrl + "/";
+  const progressUrl = base + "progress/" + taskId;
+
+  // Show the progress layout inside the result panel
+  showResult(
+    "ok",
+    "progress status",
+    `<div class="progress-container" style="width: 100%; margin-top: 4px;">
+      <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: var(--text-soft);">
+        <span id="progStage">preparing download...</span>
+        <span id="progPercent">0%</span>
+      </div>
+      <div style="width: 100%; height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; margin: 8px 0;">
+        <div id="progBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent), #4ac8ff); transition: width 0.15s ease; border-radius: 99px;"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-mute); font-family: var(--font-mono);">
+        <span id="progSpeed">0 KB/s</span>
+        <span id="progEta">ETA: --</span>
+      </div>
+    </div>`,
+    ""
+  );
+
+  const stageEl = $("#progStage");
+  const percentEl = $("#progPercent");
+  const barEl = $("#progBar");
+  const speedEl = $("#progSpeed");
+  const etaEl = $("#progEta");
+
+  let checkCount = 0;
+  const pollInterval = 500; // ms
+
+  while (true) {
+    try {
+      const res = await fetch(progressUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error("Status API returned " + res.status);
+      const data = await res.json();
+      checkCount = 0; // reset error counter on success
+
+      if (data.status === "pending") {
+        if (stageEl) stageEl.textContent = "in queue...";
+      } else if (data.status === "downloading") {
+        const p = data.progress || 0;
+        if (stageEl) stageEl.textContent = "downloading from YouTube...";
+        if (percentEl) percentEl.textContent = p + "%";
+        if (barEl) barEl.style.width = p + "%";
+        if (speedEl) speedEl.textContent = data.speed || "0 KB/s";
+        if (etaEl) etaEl.textContent = "ETA: " + (data.eta || "unknown");
+      } else if (data.status === "merging") {
+        if (stageEl) stageEl.textContent = "merging audio & video... (please wait)";
+        if (percentEl) percentEl.textContent = "99%";
+        if (barEl) barEl.style.width = "99%";
+        if (speedEl) speedEl.textContent = "combining...";
+        if (etaEl) etaEl.textContent = "ETA: near finished";
+      } else if (["tunnel", "redirect", "stream", "finished"].includes(data.status)) {
+        setLoading(false);
+        handleResponse(data, instanceUrl);
+        break;
+      } else if (data.status === "error") {
+        setLoading(false);
+        showResult("error", "download failed", escapeHtml(data.error || "An unknown error occurred during download."));
+        break;
+      }
+    } catch (e) {
+      checkCount++;
+      if (checkCount > 12) { // Allow up to 6 seconds of disconnection
+        setLoading(false);
+        showResult("error", "connection lost", "Lost connection to the backend server.");
+        break;
+      }
+    }
+    await new Promise(r => setTimeout(r, pollInterval));
+  }
+}
+
+function fileExtFromMode() {
+  if (settings.mode === "mp3") return ($("#optFmt")?.value || "mp3");
+  if (settings.mode === "3gp") return "3gp";
+  return "mp4";
+}
+
+function safeFilename(input, ext) {
+  let n = (input || "sab-download").replace(/[\/\\:*?"<>|]/g, "").trim();
+  if (!n.toLowerCase().endsWith("." + ext.toLowerCase())) n += "." + ext;
+  return n;
+}
+
+function handleResponse(data, instance) {
+  if (!data || !data.status) {
+    showResult("error", "unexpected", "The backend returned an empty response.");
+    return;
+  }
+  switch (data.status) {
+    case "tunnel":
+    case "redirect":
+    case "stream":
+    case "finished": {
+      const ext = fileExtFromMode();
+      const filename = safeFilename(data.filename, ext);
+      const downloadUrl = data.url;
+      showResult(
+        "ok",
+        "ready to save",
+        `<div><b style="color:var(--text)">${escapeHtml(filename)}</b></div>
+         <div style="margin-top:6px; color:var(--text-mute); font-size:12px;">via ${escapeHtml(new URL(instance).hostname)}</div>`,
+        `<a class="btn-ghost" href="${escapeAttr(downloadUrl)}" download="${escapeAttr(filename)}" target="_blank" rel="noopener" style="background:var(--accent); color:#fff; border-color:transparent;">
+           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+           save file
+         </a>
+         <button class="btn-ghost" onclick="navigator.clipboard.writeText('${escapeAttr(downloadUrl)}').then(()=>toast('link copied'))">
+           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16h8M8 12h8M8 8h6M5 4h11a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>
+           copy link
+         </button>`
+      );
+      // Trigger save click
+      try {
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = filename;
+        a.rel = "noopener";
+        a.target = "_blank";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch {}
+      break;
+    }
+    case "picker": {
+      const items = (data.picker || []).map(p => `
+        <a href="${escapeAttr(p.url)}" target="_blank" rel="noopener" download>
+          ${p.thumb ? `<img src="${escapeAttr(p.thumb)}" alt="" />` : ''}
+          <div class="lbl">${escapeHtml(p.type || 'item')}</div>
+        </a>`).join("");
+      showResult("ok", "multiple items",
+        `<div>this link has multiple files. tap to save:</div>
+         <div class="picker-grid">${items}</div>`,
+        ""
+      );
+      break;
+    }
+    case "error":
+    default: {
+      const code = data?.error?.code || data?.text || "unknown_error";
+      const msg = data?.error?.message || data?.text || "Backend rejected the request.";
+      showResult("error", "error: " + code, escapeHtml(msg) +
+        `<div style="margin-top:8px; color:var(--text-mute); font-size:12px;">tip: try a different API instance from settings.</div>`);
+    }
+  }
+}
+
+/* ---------- Settings page ---------- */
+function fillSettings() {
+  $("#apiUrl").value = settings.apiUrl;
+  $("#defQual").value = settings.defQual;
+  $("#defBr").value = settings.defBr;
+  $("#metaToggle").classList.toggle("on", !!settings.disableMetadata);
+  $("#darkToggle").classList.toggle("on", settings.theme === "dark");
+}
+fillSettings();
+
+$("#darkToggle").addEventListener("click", () => {
+  const isOn = $("#darkToggle").classList.toggle("on");
+  applyTheme(isOn ? "dark" : "light");
+  saveSettings();
+});
+
+$("#metaToggle").addEventListener("click", () => {
+  const isOn = $("#metaToggle").classList.toggle("on");
+  settings.disableMetadata = isOn;
+});
+
+$$(".preset").forEach(b => {
+  b.addEventListener("click", () => {
+    $("#apiUrl").value = b.dataset.url;
+  });
+});
+
+$("#saveBtn").addEventListener("click", () => {
+  const url = $("#apiUrl").value.trim();
+  if (url && !/^https?:\/\/[^ ]+/.test(url)) {
+    toast("invalid API URL");
+    return;
+  }
+  settings.apiUrl = url || defaults.apiUrl;
+  settings.defQual = $("#defQual").value;
+  settings.defBr = $("#defBr").value;
+  saveSettings();
+  toast("settings saved");
+});
+
+/* ---------- Toast ---------- */
+let toastT;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ---------- Utils ---------- */
+function escapeHtml(s="") { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function escapeAttr(s="") { return escapeHtml(s); }
+
+/* ---------- Backend health check ---------- */
+async function pingBackend() {
+  const el = $("#status");
+  if (!el) return;
+  try {
+    const base = settings.apiUrl.endsWith("/") ? settings.apiUrl : settings.apiUrl + "/";
+    const r = await fetch(base, { method: "GET", cache: "no-store" });
+    const data = await r.json();
+    if (data && data.ok) {
+      el.classList.remove("offline");
+      el.classList.add("online");
+      el.querySelector(".status-label").textContent = "backend ready";
+      el.title = "backend is running at " + base;
+      return;
+    }
+    throw new Error("not ok");
+  } catch {
+    el.classList.remove("online");
+    el.classList.add("offline");
+    el.querySelector(".status-label").textContent = "backend offline";
+    el.title = "run start.bat to launch the backend";
+  }
+}
+
+/* ---------- Init ---------- */
+setMode(settings.mode);
+renderOptions();
+pingBackend();
+setInterval(pingBackend, 5000);
+
+</script>
+</body>
+</html>
